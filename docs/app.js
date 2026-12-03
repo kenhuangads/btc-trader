@@ -64,21 +64,34 @@ function agoTxt(ms) {
   const h = Math.floor(m / 60);
   return `${h} 小時${m % 60 ? " " + (m % 60) + " 分" : ""}前`;
 }
-function nextRefreshTime() {
-  // 引擎 cron 每 4h（UTC 00/04/08/12/16/20）＋建置推送約 10 分鐘落地
-  const now = Date.now();
-  for (let day = 0; day < 2; day++)
-    for (const s of [0, 4, 8, 12, 16, 20]) {
-      const d = new Date(); d.setUTCHours(s, 10, 0, 0); d.setUTCDate(d.getUTCDate() + day);
-      if (d.getTime() > now) return d;
+const SLOT_MIN = [17, 41];        // 與 .github/workflows/daily.yml 的 cron 分鐘一致（每 30 分鐘嘗試一次）
+function nextSlotAfter(ms) {
+  const h = new Date(ms); h.setUTCMinutes(0, 0, 0);
+  for (let i = 0; i < 48; i++, h.setUTCHours(h.getUTCHours() + 1))
+    for (const m of SLOT_MIN) {
+      const t = h.getTime() + m * 60e3;
+      if (t > ms) return t;
     }
   return null;
 }
+function nextRefreshTime() {
+  // 守門規則（.github/scripts/should_run.py）：當日訊號未定案就在下一個嘗試點跑，
+  // 已定案則距上次更新滿 3.5 小時才跑；加約 5 分鐘的執行與 Pages 部署。
+  // GitHub 排程常延遲或丟棄觸發，所以這是「最快」時間；過了還沒更新就顯示延遲中。
+  const now = Date.now(), gen = LATEST.generated_at;
+  const todayUTC = new Date(now).toISOString().slice(0, 10);
+  const tomorrow = new Date(now); tomorrow.setUTCHours(24, 0, 0, 0);
+  const t = LATEST.signal_date === todayUTC
+    ? Math.min(nextSlotAfter(gen + 3.5 * 3600e3), nextSlotAfter(tomorrow.getTime()))
+    : nextSlotAfter(now);
+  return t ? new Date(t + 5 * 60e3) : null;
+}
 function updateFreshness() {
   if (!LATEST) return;
-  const age = Date.now() - LATEST.generated_at;
+  const now = Date.now(), age = now - LATEST.generated_at;
   const fresh = !LATEST.stale && age < 5 * 3600e3;
   const nr = nextRefreshTime();
+  const overdue = !!nr && nr.getTime() < now;
   const nrTxt = nr ? nr.toLocaleTimeString("zh-TW", TW_HM) : "—";
   // 只建立一次穩定結構，之後僅更新文字——避免每秒重寫 innerHTML 害脈動點動畫重啟
   const dt = $("#data-time");
@@ -88,9 +101,17 @@ function updateFreshness() {
     dot = dt.querySelector(".live-dot"); txt = dt.querySelector(".fresh-txt");
   }
   dot.classList.toggle("off", !fresh);
-  // 誠實區分：進出場「訊號」每日定調（盤中凍結），每 4h 只是刷新盤面/持倉「追蹤」
-  txt.innerHTML = `${agoTxt(age)}更新 · 訊號每日、盤中每 4h 追蹤<span class="nx"> · 下次追蹤約 ${nrTxt}</span>`;
-  $("#stale-badge").hidden = !(LATEST.stale || age > 30 * 3600e3);
+  // 誠實區分：進出場「訊號」每日定調（盤中凍結），約每 4h 只是刷新盤面/持倉「追蹤」
+  // 超過 5 小時沒更新、或已過預估時間還沒更新，就明說延遲，不要假裝一切照表操課
+  const late = overdue || age >= 5 * 3600e3;
+  txt.innerHTML = `${agoTxt(age)}更新 · 訊號每日、盤中約每 4h 追蹤<span class="nx"> · `
+    + (late ? `GitHub 排程延遲中${nr && !overdue ? " · 下次嘗試約 " + nrTxt : ""}` : `下次追蹤約 ${nrTxt}`) + `</span>`;
+  // 標章：上一輪抓取失敗、UTC 03:00（台北 11:00）後仍是昨天的訊號、或超過 8 小時沒更新
+  const todayUTC = new Date(now).toISOString().slice(0, 10);
+  const signalLate = LATEST.signal_date !== todayUTC && new Date(now).getUTCHours() >= 3;
+  const badge = $("#stale-badge");
+  badge.textContent = LATEST.stale ? "資料過期" : signalLate ? "今日訊號未出" : `延遲 ${Math.floor(age / 3600e3)} 小時`;
+  badge.hidden = !(LATEST.stale || signalLate || age > 8 * 3600e3);
 }
 function openModal() { const m = $("#modal"); m.hidden = false; m.style.display = "flex"; document.body.style.overflow = "hidden"; }
 function closeModal() { const m = $("#modal"); m.hidden = true; m.style.display = "none"; document.body.style.overflow = ""; try { localStorage.setItem("onboarded", "1"); } catch (e) { } }
@@ -115,7 +136,7 @@ function renderAlerts() {
   const box = $("#alerts"); if (!box) return;
   const A = LATEST.alerts || [];
   if (!A.length) {
-    box.innerHTML = `<div class="alert-empty">🔕 目前無盤中提醒 · 系統每 4 小時掃描一次（依早上的訊號與掛單計畫執行即可）</div>`;
+    box.innerHTML = `<div class="alert-empty">🔕 目前無盤中提醒 · 系統約每 4 小時掃描一次（依早上的訊號與掛單計畫執行即可）</div>`;
     return;
   }
   const now = Date.now();
@@ -875,7 +896,7 @@ function renderSystem() {
   ].map(([t, c]) => `<details class="phil"><summary>${t}</summary><p>${c}</p></details>`).join("");
 
   $("#about").innerHTML = `
-    <b>資料來源</b>：K 線 ${esc(LATEST.src.klines)} · 衍生品 ${esc(LATEST.src.deriv)}（GitHub Actions 自動更新：訊號每日 08:07、持倉追蹤每 4 小時）<br>
+    <b>資料來源</b>：K 線 ${esc(LATEST.src.klines)} · 衍生品 ${esc(LATEST.src.deriv)}（GitHub Actions 自動更新：訊號在每日 08:17 起第一個成功的輪次定案、持倉追蹤約每 4 小時）<br>
     <b>免責聲明</b>：本工具為研究與教育用途的訊號模擬器，非投資建議。加密貨幣合約具極高風險，
     槓桿交易可能損失全部本金。過去績效（含回測）不代表未來表現，請自行評估並僅以可承受損失的資金參與。<br>
     <a href="https://github.com/kenhuangads/btc-trader" style="color:var(--accent)">GitHub 原始碼</a> · 引擎 v${OPT.version}`;
