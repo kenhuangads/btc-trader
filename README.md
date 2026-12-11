@@ -54,7 +54,7 @@ GitHub Actions 全自動抓取市場數據 → 多因子引擎產生**做多／�
 ## 架構
 
 ```
-GitHub Actions（每 4 小時：00:07 / 04:07 / … UTC）
+GitHub Actions（每 30 分鐘嘗試一次，守門腳本決定實際執行：當日訊號未定案就立刻跑，之後約每 4 小時一輪）
   └─ engine/run_daily.py   ← 訊號在當日第一輪定案並凍結，其餘輪次只追蹤在途單與提醒
       ├─ fetchers.py     多來源容錯：K線 Binance→OKX→Bybit；衍生品固定 OKX 優先（CI 美國節點連不上 Binance）
       ├─ factors.py      10 因子 + 綜合分數/信心
@@ -71,6 +71,38 @@ GitHub Actions（每 4 小時：00:07 / 04:07 / … UTC）
 - `state/signal_lock.json` 當日訊號鎖：訊號的事實基礎是**已收盤的日 K**，同一個訊號日只定案一次，盤中重跑不得改寫方向／tier／計畫（739 日 walk-forward A/B，三個 K 線來源各跑一次：不鎖時 1.1～1.8% 的日子會盤中翻動；凍結後出手少 9～15 筆、每訊號期望值與最大回撤三個來源皆持平或改善，總 R 差異 −0.6～+0.7 落在抓取抖動範圍內——這道鎖的價值在一致性，不在績效）
 - `state/` 模型權重、參數、全部交易紀錄（可審計）；`history/` 逐日累積衍生品數據，倉庫本身就是資料庫
 - 前端零框架、零建置（`docs/`），支援深/淺色、離線快取、iOS/Android 加入主畫面
+
+## 排程與備援觸發
+
+GitHub 的排程觸發在高負載時會延遲，甚至直接丟棄。實測 2026-07～12 的 daily-update：
+
+| 期間 | 每天實際觸發次數（排程 6 次） | 每日第一輪落後 00:07 UTC 的中位數 |
+|---|---|---|
+| 2026-07～08 | 6 次 | 2～3.5 小時 |
+| 2026-09～10 | 3～4 次 | 4.5 小時 |
+| 2026-11 | 2～3 次 | 4.2 小時 |
+| 2026-12 初 | 1 次 | 14.7 小時 |
+
+617 次執行只失敗 1 次，問題全在觸發。因此排程改成每 30 分鐘嘗試一次（每小時 :17、:41），由
+`.github/scripts/should_run.py` 控制實際節奏：今日訊號還沒定案就立刻跑；已定案則距上次更新滿 3.5 小時才跑；
+其餘輪次在 checkout 後十幾秒就結束，不跑引擎、不產生 commit。手動執行時勾 `force` 可略過守門。
+儀表板超過 5 小時沒更新會顯示「GitHub 排程延遲中」，台北 11:00 後仍是昨天的訊號會掛「今日訊號未出」標章。
+
+**更穩的做法：外部排程器（選用，需自行設定）**。GitHub 自己的排程再密也可能整段被丟；外部服務呼叫
+`workflow_dispatch` API 不受影響，而且一樣經過守門，和內建排程重疊也不會重複跑。
+
+1. GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token：
+   Repository access 只選 `btc-trader`；Repository permissions 的 **Actions** 設為 Read and write，其他維持 No access；
+   到期日記下來，到期前換新。
+2. 在 [cron-job.org](https://cron-job.org)（免費）新增排程：URL 填
+   `https://api.github.com/repos/kenhuangads/btc-trader/actions/workflows/daily.yml/dispatches`，
+   頻率每 30 分鐘（例如每小時 :05、:35）；進階設定的 Method 選 POST，Headers 填
+   `Accept: application/vnd.github+json`、`Authorization: Bearer <你的 token>`、`X-GitHub-Api-Version: 2022-11-28`，
+   Body 填 `{"ref":"main"}`。
+3. 用 Test run 確認回應是 HTTP 204，Actions 頁會出現一筆由 workflow_dispatch 觸發的 daily-update。
+
+token 只存在外部服務，不要放進 repo。另外，公開 repo 連續 60 天沒有活動時 GitHub 會自動停用排程工作流程；
+儀表板若長時間停更，先到 Actions 頁確認 daily-update 沒有被停用。
 
 ## 本地執行
 
