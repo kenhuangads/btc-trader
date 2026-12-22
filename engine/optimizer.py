@@ -38,6 +38,11 @@ DEFAULT_STATE = {
         "er_window": 7,             # 效率比視窗（5/10 日消融皆劣於 7）
         "struct_4h_mode": "all",    # 4H 結構突破因子模式：all / chop（僅盤整啟用）；權重 struct_4h=0 時不參與
         "struct_gate": False,       # 4H 反向結構突破 → 觀望（實驗閘門）
+        "trend_enabled": True,      # 順勢單（日線突破，獨立於波段單；見 engine/trend.py）
+        "trend_lookback": 30,       # 突破回看天數（10~100 日訓練／樣本外全為正，取高原中央）
+        "trend_atr_mult": 3.0,      # 吊燈停損寬度（ATR 倍數）
+        "trend_risk_pct": 1.0,      # 順勢單單筆風險 %
+        "trend_join_days": 15,      # 進場後幾天內仍可中途上車（之後期望值歸零、60 天後轉負）
         "stagnation_days": 5,       # 進場滿 N 天無進展 → 停滯出場
         "stagnation_mfe_r": 0.35,   # 「無進展」定義：MFE 從未達此 R 數
         "risk_pct_base": 1.0,

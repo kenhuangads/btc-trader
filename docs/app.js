@@ -44,6 +44,8 @@ async function boot() {
     $("#hero").innerHTML = `<div class="skeleton">資料載入失敗，請下拉重新整理<br><small>${esc(e.message)}</small></div>`;
     return;
   }
+  fetch("data/trend_backtest.json" + "?t=" + Math.floor(Date.now() / 3600000)).then(x => x.ok ? x.json() : null)
+    .then(x => { TREND_BT = x; renderTrend(); }).catch(() => { });
   renderHeader(); renderToday(); renderReview(); renderSystem();
   livePriceLoop(); setInterval(tickCountdown, 1000);
   window.addEventListener("resize", debounce(() => { renderChart(); renderLadder(); renderEquity(); renderRBars(); renderTouch(); }, 200));
@@ -108,7 +110,7 @@ function renderToday() {
        <span style="font-size:13px;margin-left:6px">${evs.map(e => `${esc(e.name)} ${e.date}（${Math.round(e.hours_until)}h 後）`).join("、")}
        <span class="hint">公布前後波動大，系統自動降風險</span></span></div>` : "";
   renderAlerts();
-  renderHero(); renderTug(); renderLadder(); renderCalcMaybe(); renderChart(); renderFactors(); renderDiscipline();
+  renderHero(); renderTrend(); renderTug(); renderLadder(); renderCalcMaybe(); renderChart(); renderFactors(); renderDiscipline();
 }
 
 function renderAlerts() {
@@ -129,6 +131,42 @@ function renderAlerts() {
       <span class="alert-ago">${a.ongoing ? "進行中" : esc(agoTxt(now - (a.ts || now)))}</span>
     </div>`).join("")}
   </div>`;
+}
+
+/* ---------------- 順勢單（日線突破＋移動停損，獨立於波段單） ---------------- */
+let TREND_BT = null;
+function renderTrend() {
+  const box = $("#trend"), T = LATEST.trend; if (!box) return;
+  if (!T) { box.innerHTML = ""; return; }
+  const p = T.pos, dir = p ? DIR[p.direction] : "", cls = p?.direction === "LONG" ? "up" : "down";
+  const last = T.trades?.[0];
+  const head = {
+    new: `<b class="${cls}">今天新進場：${dir}</b>——市價進場，並掛好停損`,
+    join: `<b class="${cls}">${dir}持有第 ${p?.days} 天</b>——還沒上車的可以市價跟進`,
+    hold: `<b class="${cls}">${dir}持有第 ${p?.days} 天</b>——已持有者續抱；<b>沒上車的不要追</b>，等下一個訊號`,
+    exited: `<b>剛出場</b>（${fmtR(last?.r)}）——空手等下一次突破`,
+    flat: `<b>空手</b>——等價格創 ${T.lookback} 天收盤新高或新低`,
+  }[T.action];
+  const kv = (k, v) => `<div class="kv"><span>${k}</span><b>${v}</b></div>`;
+  const eq = +(localStorage.getItem("eq") || 10000);
+  let rows = "";
+  if (p) {
+    rows += kv("停損（每天早上更新，只會往有利方向移）", `${fmt(p.stop)}（距現價 ${p.stop_pct}%）`);
+    if (p.can_join) rows += kv(`倉位（本金 ${fmt(eq)}、風險 ${T.risk_pct}%）`, `${fmt(eq * p.notional_pct / 100)} USDT`);
+    rows += kv("進場價", `${fmt(p.entry)}（${p.entry_date}）`);
+    rows += kv("目前損益 / 現在被停損的損益", `${fmtR(p.r_open)} / ${fmtR(p.r_locked)}`);
+  }
+  if (p?.direction !== "LONG") rows += kv(p ? "日收盤高於此價 → 反手做多" : "日收盤高於此價 → 做多", fmt(T.long_above));
+  if (p?.direction !== "SHORT") rows += kv(p ? "日收盤低於此價 → 反手做空" : "日收盤低於此價 → 做空", fmt(T.short_below));
+  const L = T.stats_live, B = TREND_BT;
+  const bt = B ? `<details class="phil"><summary>這套規則驗證過嗎？</summary><p>
+      沒拿來調參的 2023 年後資料：平均每年 ${fmtR(B.test.r_per_year)}（約 ${Math.round(B.test.trades_per_year)} 筆、勝率 ${pct(B.test.win_rate)}）。
+      逐年：${Object.entries(B.by_year).map(([y, r]) => `${y} ${r > 0 ? "+" : ""}${r}R`).join("、")}。<br>
+      好壞年差很多：靠少數大行情賺錢，盤整年會連續小虧，要能照規則一直做才有意義。</p></details>` : "";
+  box.innerHTML = `<div class="card"><div class="card-title">順勢單 <span class="hint">專抓大行情，跟波段單分開操作</span></div>
+    <div style="font-size:14px;margin-bottom:6px">${head}</div>${rows}
+    <div class="hint-block">上線後實盤追蹤：${L.n ? `${L.n} 筆結案、累積 ${fmtR(L.total_r)}` : "尚無結案"}${p?.mode === "backtest" ? "（目前這張是上線前的歷史部位，不計入）" : ""}。
+      若和波段單方向相反，交易所要開「雙向持倉」，否則會互相抵銷。</div>${bt}</div>`;
 }
 
 function renderHero() {
@@ -865,6 +903,7 @@ function renderSystem() {
     ["大賺小賠的結構", "停損固定小（1~2% 帳戶風險）；第一目標對齊行情實際給的空間（7 日 MFE 分布 65-70 百分位）先落袋 30% 並保本，第二目標再收 30%，餘下 40% 用移動停損讓利潤奔跑。部分成交時各比例等比縮放，結構永不變形。"],
     ["浮盈不變虧、死單不戀戰", "進場後浮盈曾達 0.6R，停損自動上移到 −0.25R（鎖利棘輪）；進場 5 天毫無進展直接離場（停滯出場）——資金與注意力留給會動的行情。"],
     ["到手的利潤不還回去", "到第 1 目標後，餘倉的停損跟著浮盈往上爬，最多只讓出 0.6R 的回吐（利潤棘輪，逐根 K 更新）。復盤發現原本的 ATR 吊燈換算後永遠寬於 1R、實際從未生效，高浮盈的單常以保本收場（44 筆平均回吐 0.7R）——改用 R 計價的棘輪直接封住回吐上限，同時保留餘倉讓趨勢單繼續跑。"],
+    ["兩種單各做各的", "波段單等回檔掛限價，在盤整與溫和行情運作；單邊急行情它會停手，那一段交給順勢單：創 30 天收盤新高做多、新低做空，3×ATR 移動停損，沒有止盈。7 年回放顯示，波段單長期只有微幅獲利，順勢單貢獻大部分報酬，但代價是勝率只有四成、盤整年會小虧。"],
     ["急行情不接刀", "這套策略的本質是「等回檔、掛限價」——在盤整與溫和趨勢中有效，但在單邊急行情裡回檔往往就是反轉。732 日研究：近 7 日效率比（淨變動÷路徑長）高於 0.47 時，訊號同向 5 日命中率只有 44%；低於 0.21 時 56%。效率比過高的日子直接觀望，等行情整理再進場。"],
     ["高掛單成功率的來源", "掛單不追價：吸附在支撐/壓力群前緣，配合歷史觸價機率選深度。成交率與成本是蹺蹺板，優化器依近 20 筆成交率自動調整深度。"],
     ["逆向與擁擠度（GCR 反身性）", "資金費率極端分位＝人群擁擠訊號。空頭付費增倉但價格拒跌＝軋空燃料；多頭狂熱滯漲＝多殺多前兆。在共識最擁擠處找結構脆弱點。"],
