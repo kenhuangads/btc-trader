@@ -2,13 +2,17 @@ name: daily-update
 
 on:
   schedule:
-    # 00:07 UTC（台北 08:07）＝ 日 K 收盤後的第一輪，當日訊號在此定案並寫入
-    # state/signal_lock.json 凍結（方向／tier／計畫／分數／因子／閘門／收盤價都不再改）。
-    # 其餘每 4 小時（4H K 收盤後）沿用凍結的訊號，只重跑：在途單 1h 重播、盤中提醒、
-    # 統計復盤、手機推播、調參（明日生效）。
-    # 註：這是「凍結」而非「天生冪等」——引擎每輪都會重抓資料，若不鎖住，閘門讀到的在途單
+    # 每 30 分鐘嘗試一次（避開整點高峰），實際要不要跑由 .github/scripts/should_run.py 決定：
+    #   · UTC 00:00 日 K 收盤後，第一個成功觸發的輪次立刻定案當日訊號，寫入 state/signal_lock.json
+    #     凍結（方向／tier／計畫／分數／因子／閘門／收盤價都不再改）
+    #   · 之後距上次更新滿 3.5 小時才再跑，沿用凍結的訊號，只重跑在途單 1h 重播、盤中提醒、
+    #     統計復盤、手機推播、調參（明日生效）
+    # 為什麼不再用固定 6 個時點：GitHub 排程在高負載時會延遲或丟棄觸發。2026-07～12 實測，
+    # 每天 6 個排程點到 11 月只剩 2～3 次觸發、12 月初只剩 1 次，第一輪落後 00:07 UTC 中位數 4 小時。
+    # 多嘗試、由守門腳本控制節奏，丟掉幾次觸發也不影響訊號準時定案。
+    # 註：訊號是「凍結」而非「天生冪等」——引擎每輪都會重抓資料，若不鎖住，閘門讀到的在途單
     # 狀態、容錯切換後的 K 線來源、被交易所回補的衍生品序列都會讓同一天的訊號翻動。
-    - cron: "7 0,4,8,12,16,20 * * *"
+    - cron: "17,41 * * * *"
   workflow_dispatch:
     inputs:
       bootstrap:
@@ -17,6 +21,10 @@ on:
         default: false
       refresh_signal:
         description: "解除今日訊號鎖，用現在的程式碼與資料重新定案（盤中修好程式後才用）"
+        type: boolean
+        default: false
+      force:
+        description: "略過頻率守門，立即跑一輪（外部排程器呼叫時不要勾，交給守門控制節奏）"
         type: boolean
         default: false
 
@@ -34,15 +42,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Decide whether to run
+        id: guard
+        env:
+          EVENT: ${{ github.event_name }}
+          FORCE: ${{ inputs.force || inputs.bootstrap || inputs.refresh_signal }}
+        run: python3 .github/scripts/should_run.py
+
       - uses: actions/setup-python@v5
+        if: steps.guard.outputs.run == 'true'
         with:
           python-version: "3.12"
           cache: pip
 
       - name: Install deps
+        if: steps.guard.outputs.run == 'true'
         run: pip install -r requirements.txt
 
       - name: Run engine
+        if: steps.guard.outputs.run == 'true'
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -54,6 +72,7 @@ jobs:
           python -m engine.run_daily $ARGS
 
       - name: Commit & push
+        if: steps.guard.outputs.run == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
