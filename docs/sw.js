@@ -1,6 +1,6 @@
 /* PWA service worker：一律網路優先，快取僅作離線備援（避免更新後拿到舊版頁面） */
-const VER = "btc-trader-v18";
-const SHELL = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.json", "./icon-192.png", "./icon-512.png"];
+const VER = "btc-trader-v19";
+const SHELL = ["./", "./index.html", "./styles.css", "./app.js", "./night.svg", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(VER).then(c => c.addAll(SHELL)).catch(() => null).then(() => self.skipWaiting()));

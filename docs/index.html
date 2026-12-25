@@ -5,21 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>BTC 波段訊號 · 每日智能推薦與復盤</title>
 <meta name="description" content="比特幣合約短線波段（7 日內）智能推薦：進出場價格、槓桿建議、每日復盤與迭代優化。">
-<meta name="theme-color" content="#0a0e17">
+<meta name="theme-color" content="#161B3D">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="styles.css?v=18">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="styles.css?v=19">
 </head>
 <body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true"><symbol id="i-home" viewBox="0 0 24 24"><path opacity=".38" d="M10 14h4v6h-4z"/><path d="M4 11l8-7 8 7v9H4z"/></symbol><symbol id="i-chart" viewBox="0 0 24 24"><path opacity=".38" d="M4 11h4v9H4zM16 8h4v12h-4z"/><path d="M10 5h4v15h-4z"/></symbol><symbol id="i-gear" viewBox="0 0 24 24"><path opacity=".38" d="M10.500 2h3l.6 2.600 2 .9 2.300-1.400 2.100 2.100-1.400 2.300.9 2 2.500.5v3l-2.500.6-.9 2 1.400 2.300-2.100 2.100-2.300-1.400-2 .9-.6 2.500h-3l-.6-2.500-2-.9-2.300 1.400-2.100-2.100 1.400-2.300-.9-2L1.500 14v-3l2.500-.5.9-2-1.400-2.300 2.100-2.100 2.300 1.400 2-.9z"/><path d="M12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6z"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><path opacity=".38" d="M12 2.500 23 21H1z"/><path d="M10.900 9h2.200v6h-2.200zM10.900 16.300h2.200v2.200h-2.200z"/></symbol><symbol id="i-up" viewBox="0 0 24 24"><path d="M12 4l8 9h-5v7H9v-7H4z"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M12 20 4 11h5V4h6v7h5z"/></symbol><symbol id="i-shield" viewBox="0 0 24 24"><path opacity=".38" d="M12 2l8 3v6c0 5.500-3.500 9.500-8 11-4.500-1.500-8-5.500-8-11V5z"/><path d="M10.800 15.500 7.500 12.200l1.400-1.400 1.900 1.900 4.300-4.300 1.400 1.400z"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><path opacity=".38" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20z"/><path d="M11 6.500h2v5l3.500 2-1 1.700L11 12.700z"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M10 17.200 4.800 12l1.700-1.700 3.500 3.500 7.500-7.500L19.200 8z"/></symbol><symbol id="i-pause" viewBox="0 0 24 24"><path d="M7 4h3.500v16H7zM13.500 4H17v16h-3.500z"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><path opacity=".38" d="M3 21c0-5 4-7.500 9-7.500s9 2.500 9 7.500z"/><path d="M12 3a4.500 4.500 0 1 1 0 9 4.500 4.500 0 0 1 0-9z"/></symbol><symbol id="i-bag" viewBox="0 0 24 24"><path opacity=".38" d="M4 8h16l1 13H3z"/><path d="M8 9V7a4 4 0 0 1 8 0v2h-2V7a2 2 0 0 0-4 0v2z"/></symbol><symbol id="i-drop" viewBox="0 0 24 24"><path opacity=".38" d="M12 2c4 5 7 8.500 7 12.500a7 7 0 0 1-14 0C5 10.500 8 7 12 2z"/><path d="M12 14.500a2.500 2.500 0 0 1-2.500-2.500H8a4 4 0 0 0 4 4z"/></symbol><symbol id="i-pin" viewBox="0 0 24 24"><path opacity=".38" d="M12 2a7.500 7.500 0 0 1 7.500 7.500C19.500 15 12 22 12 22S4.500 15 4.500 9.500A7.500 7.500 0 0 1 12 2z"/><path d="M12 6.500a3 3 0 1 1 0 6 3 3 0 0 1 0-6z"/></symbol><symbol id="i-list" viewBox="0 0 24 24"><path opacity=".38" d="M9 5.500h11V8H9zM9 11h11v2.500H9zM9 16.500h11V19H9z"/><path d="M4 5h3v3H4zM4 10.500h3v3H4zM4 16h3v3H4z"/></symbol><symbol id="i-heater" viewBox="0 0 24 24"><path opacity=".38" d="M6 2h12a1 1 0 0 1 1 1v17H5V3a1 1 0 0 1 1-1z"/><path d="M12 9c2 2.500 3 3.800 3 5.300a3 3 0 0 1-6 0C9 12.800 10 11.500 12 9zM8 20h2v3H8zM14 20h2v3h-2z"/></symbol><symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 2c1.500 6.500 3.500 8.500 10 10-6.500 1.500-8.500 3.500-10 10-1.500-6.500-3.500-8.500-10-10 6.500-1.500 8.500-3.500 10-10z"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><path opacity=".38" d="M4 2h11a1 1 0 0 1 1 1v3H6v11H4a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z"/><path d="M9 8h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/></symbol><symbol id="i-calendar" viewBox="0 0 24 24"><path opacity=".38" d="M3 10h18v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M5 6h14a2 2 0 0 1 2 2v2H3V8a2 2 0 0 1 2-2zM7 3h2v4H7zM15 3h2v4h-2z"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><path opacity=".38" d="M4 10h16v12H4z"/><path d="M8 10V7a4 4 0 0 1 8 0v3h2.200V7A6.200 6.200 0 0 0 5.800 7v3zM11 14h2v4h-2z"/></symbol><symbol id="i-next" viewBox="0 0 24 24"><path d="M8.500 4.500 16 12l-7.500 7.500-1.800-1.800L12.400 12 6.700 6.300z"/></symbol></svg>
 <header id="hdr">
   <div class="hdr-row">
-    <div class="brand">₿ 波段訊號</div>
+    <div class="brand">BTC 訊號</div>
     <div class="hdr-right">
       <div class="live"><span id="live-price">—</span><span id="live-chg" class="chg"></span></div>
-      <button id="help-btn" title="新手指南">❓</button>
+      <button id="help-btn" aria-label="新手指南">說明</button>
     </div>
   </div>
   <div class="hdr-sub">
@@ -28,89 +31,92 @@
   </div>
 </header>
 
+<!-- 今天的結論（夜景主視覺） -->
+<section id="today" class="scene" aria-live="polite"><div class="scene-in"><p class="skeleton">載入訊號中…</p></div></section>
+
 <main id="main">
   <!-- ==================== 今日 ==================== -->
   <section id="tab-today" class="tab active">
     <div id="macro-strip"></div>
     <div id="alerts"></div>
-
-    <!-- 儀表 + 白話結論 -->
-    <div id="hero" class="card hero"><div class="skeleton">載入訊號中…</div></div>
-
-    <!-- 順勢單（日線突破） -->
-    <div id="trend"></div>
-
-    <!-- 多空拔河 -->
-    <div class="card">
-      <div class="card-title">多空力量拔河 <span class="hint">10 項因子加權後，兩邊誰的力氣大</span></div>
-      <div id="tug"></div>
-    </div>
-
-    <!-- 進出場地圖 -->
-    <div class="card">
-      <div class="card-title" id="ladder-title">進出場地圖</div>
-      <div id="ladder"></div>
-      <div id="ladder-note" class="hint-block"></div>
-    </div>
-
-    <div id="calc-area"></div>
-
-    <div class="card">
-      <div class="card-title">日線走勢圖 <span class="hint">點或滑過 K 棒可看當天價格</span></div>
-      <div class="seg seg-sm" id="range-seg">
-        <button data-days="30">近 30 天</button>
-        <button data-days="60" class="on">近 60 天</button>
-        <button data-days="120">近 120 天</button>
+    <div class="cols">
+      <div>
+        <!-- 順勢單（日線突破） -->
+        <div id="trend"></div>
+        <!-- 波段單：儀表＋理由 -->
+        <div id="hero" class="card hero"><div class="skeleton">載入訊號中…</div></div>
+        <div id="calc-area"></div>
       </div>
-      <div style="position:relative">
-        <div id="chart" class="chart-wrap"></div>
-        <div id="chart-tip" class="chart-tip" hidden></div>
+      <div>
+        <div class="card">
+          <div class="card-title" id="ladder-title">進出場地圖</div>
+          <div id="ladder"></div>
+          <div id="ladder-note" class="hint-block"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">日線走勢圖 <span class="hint">按住 K 棒看當天價格</span></div>
+          <div class="seg seg-sm" id="range-seg">
+            <button data-days="30">30 天</button>
+            <button data-days="60" class="on">60 天</button>
+            <button data-days="120">120 天</button>
+          </div>
+          <div style="position:relative">
+            <div id="chart" class="chart-wrap"></div>
+            <div id="chart-tip" class="chart-tip" hidden></div>
+          </div>
+          <div id="chart-legend" class="legend"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">為什麼這樣判斷 <span class="hint">10 項因子加權後的多空力量</span></div>
+          <div id="tug"></div>
+          <div id="factors-top" style="margin-top:12px"></div>
+          <details id="factors-more">
+            <summary class="more-btn">看全部 10 項因子</summary>
+            <div id="factors-all"></div>
+          </details>
+        </div>
+        <div id="discipline" class="card"></div>
       </div>
-      <div id="chart-legend" class="legend"></div>
     </div>
-
-    <div class="card">
-      <div class="card-title">今天誰在說話？<span class="hint">影響最大的 3 個因子</span></div>
-      <div id="factors-top"></div>
-      <details id="factors-more">
-        <summary class="more-btn">展開全部 10 項因子 ▾</summary>
-        <div id="factors-all"></div>
-      </details>
-    </div>
-
-    <div id="discipline" class="card"></div>
   </section>
 
   <!-- ==================== 復盤 ==================== -->
   <section id="tab-review" class="tab">
+    <h2 class="page-h">波段單成績</h2>
     <div class="seg" id="mode-seg">
-      <button data-mode="all" class="on">全部</button>
-      <button data-mode="live">上線後實盤</button>
+      <button data-mode="live" class="on">上線後實盤</button>
       <button data-mode="backtest">回測</button>
+      <button data-mode="all">全部</button>
     </div>
+    <p id="verdict" class="verdict"></p>
     <div id="kpis" class="kpis"></div>
     <div class="card">
-      <div class="card-title">每一筆的賺賠 <span class="hint">目標型態：虧的都很小、賺的偶爾很大（大賺小賠）</span></div>
+      <div class="card-title">每一筆的賺賠 <span class="hint">理想是虧的都小、賺的偶爾很大</span></div>
       <div id="rbars-chart" class="chart-wrap sm"></div>
     </div>
     <div class="card">
-      <div class="card-title">資金成長曲線（累積 R）</div>
-      <div class="legend" style="margin:0 0 6px"><span><i style="background:#8b93a7"></i>回測樣本</span><span><i style="background:#4f8ef7"></i>上線後實盤</span></div>
+      <div class="card-title">累積賺賠</div>
+      <div class="legend" style="margin:0 0 6px"><span><i style="background:var(--muted)"></i>回測樣本</span><span><i style="background:var(--accent)"></i>上線後實盤</span></div>
       <div id="equity-chart" class="chart-wrap sm"></div>
     </div>
     <div class="card">
-      <div class="card-title">系統誠實度檢查 <span class="hint">信心越高的訊號，實際勝率是否真的越高？</span></div>
+      <div class="card-title">把握度準不準 <span class="hint">信心越高的訊號，實際勝率是否真的越高？</span></div>
       <div id="calibration"></div>
     </div>
-    <div class="card-title lone">交易紀錄（點開看細節）</div>
+    <h2 class="page-h">交易紀錄</h2>
     <div id="trades"></div>
   </section>
 
   <!-- ==================== 系統 ==================== -->
   <section id="tab-system" class="tab">
+    <h2 class="page-h">系統怎麼運作</h2>
     <div class="card">
-      <div class="card-title">優化日誌 <span class="hint">系統每次自我調整的內容與理由</span></div>
-      <div id="opt-log"></div>
+      <div class="card-title">操作規則</div>
+      <div id="philosophy"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">目前參數</div>
+      <div id="params"></div>
     </div>
     <div class="card">
       <div class="card-title">因子權重與命中率 <span class="hint">預測比較準的因子，發言權自動變大</span></div>
@@ -119,38 +125,30 @@
     <div class="card">
       <div class="card-title">掛單深度 vs 成交機率 <span class="hint">掛越遠成本越好、但越常買不到——系統自動找平衡</span></div>
       <div id="touch-chart" class="chart-wrap sm"></div>
-      <div class="legend"><span><i style="background:#22c55e"></i>做多掛單</span><span><i style="background:#ef4444"></i>做空掛單</span></div>
+      <div class="legend"><span><i style="background:var(--green)"></i>做多掛單</span><span><i style="background:var(--red)"></i>做空掛單</span></div>
     </div>
     <div class="card">
-      <div class="card-title">目前參數</div>
-      <div id="params"></div>
-    </div>
-    <div class="card">
-      <div class="card-title">策略哲學（內建鐵律）</div>
-      <div id="philosophy"></div>
+      <div class="card-title">優化日誌 <span class="hint">系統每次自我調整的內容與理由</span></div>
+      <div id="opt-log"></div>
     </div>
     <div class="card muted-card" id="about"></div>
   </section>
 </main>
 
 <nav id="nav">
-  <button data-tab="today" class="on"><span class="ico">📌</span>今日</button>
-  <button data-tab="review"><span class="ico">📊</span>復盤</button>
-  <button data-tab="system"><span class="ico">⚙️</span>系統</button>
+  <button data-tab="today" class="on"><svg class="i"><use href="#i-home"/></svg>今日</button>
+  <button data-tab="review"><svg class="i"><use href="#i-chart"/></svg>復盤</button>
+  <button data-tab="system"><svg class="i"><use href="#i-gear"/></svg>系統</button>
 </nav>
 
 <!-- 新手指南 -->
 <div id="modal" class="modal" hidden>
   <div class="modal-card">
-    <div class="modal-head"><b>三步驟上手</b><button id="modal-close" aria-label="關閉"
-      onclick="var m=document.getElementById('modal');m.hidden=true;m.style.display='none';document.body.style.overflow='';try{localStorage.setItem('onboarded','1')}catch(e){}">✕</button></div>
-    <div class="step"><span class="step-n">1</span><div><b>每天早上 08:07 看一眼</b><br>
-      儀表指針偏<span class="up">綠＝看多</span>、偏<span class="down">紅＝看空</span>、在中間＝今天休息。
-      深色區＝標準單（全額風險）、<b>淺色區＝試探單（自動半倉）</b>——訊號夠好但未滿分時，用一半的風險先卡位。</div></div>
-    <div class="step"><span class="step-n">2</span><div><b>有訊號才動手</b><br>
-      照「進出場地圖」在交易所掛 3 檔限價買單（等價格自己掉下來），同時設好 🛑停損 和 🎯目標價。倉位計算機幫你算該下多少。</div></div>
-    <div class="step"><span class="step-n">3</span><div><b>剩下交給紀律</b><br>
-      到第 1 目標平掉 30% 並把停損移到成本價（之後這筆穩不虧）；復盤頁每天自動記帳，看系統有沒有進步。</div></div>
+    <div class="modal-head"><h2>三步驟上手</h2><button id="modal-close" aria-label="關閉"
+      onclick="var m=document.getElementById('modal');m.hidden=true;m.style.display='none';document.body.style.overflow='';try{localStorage.setItem('onboarded','1')}catch(e){}">關閉</button></div>
+    <div class="step"><span class="step-n">1</span><div><b>每天早上 08:10 後打開</b><br>最上面那句就是今天要做的事。寫「今天不用下單」，就真的不用做。</div></div>
+    <div class="step"><span class="step-n">2</span><div><b>分清楚兩種單</b><br><b>波段單</b>掛限價等價格過來，最多抱 7 天。<b>順勢單</b>突破時市價進場，抱到被停損為止。兩種各算各的。</div></div>
+    <div class="step"><span class="step-n">3</span><div><b>下單就要有停損</b><br>價格和數量點一下就能複製到交易所。之後每天回來一次，把停損改成畫面上的數字。</div></div>
     <div class="dict">
       <b>小字典</b>
       <div class="dict-row"><span>R</span>你「一筆最多願意虧的錢」。賺 2R = 賺你敢虧的 2 倍。全站賺賠都用 R 表示。</div>
@@ -161,10 +159,12 @@
       <div class="dict-row"><span>停滯出場</span>進場 5 天行情都不動就先離場。錢和注意力要留給會動的行情。</div>
       <div class="dict-row"><span>觀望</span>沒把握就不出手。空手也是一種部位。</div>
     </div>
-    <div class="hint-block">⚠️ 本工具為研究用模擬訊號，非投資建議。合約有極高風險，請只用虧得起的錢。</div>
+    <div class="hint-block">本工具為研究用模擬訊號，非投資建議。合約有極高風險，請只用虧得起的錢。</div>
+    <button class="btn" id="modal-ok">知道了，看今天的結論</button>
   </div>
 </div>
 
-<script src="app.js?v=18"></script>
+<div id="toast" role="status" hidden></div>
+<script src="app.js?v=19"></script>
 </body>
 </html>
