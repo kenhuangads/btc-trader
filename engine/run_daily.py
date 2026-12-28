@@ -27,6 +27,7 @@ from . import fetchers as FE
 from . import optimizer as OPT
 from . import review as R
 from . import signalgen as SG
+from . import trend as TR
 from .util import DATA, DAY_MS, STATE, jdump, jload, log, now_ms, taipei_str, ts_to_date
 
 SIGNAL_LOCK = STATE / "signal_lock.json"
@@ -153,6 +154,18 @@ def main() -> int:
             R.process_trade(tr, h1, atr_by_day, state["params"], funding_by_day)
             if tr["status"] in ("closed", "cancelled"):
                 R.add_lessons(tr, D)
+
+    # ---------------- 順勢單（獨立狀態，不影響波段單） ----------------
+    trend = None
+    if state["params"].get("trend_enabled"):
+        trend = jload(STATE / "trend_state.json")
+        if trend is None:  # 首次啟用：用歷史日 K 重播接上目前部位，標記為回測、不列入實盤統計
+            trend = TR.new_state()
+            TR.advance(trend, D, state["params"], "backtest")
+            log(f"順勢單初始化：回放 {len(trend['trades'])} 筆")
+        else:
+            TR.advance(trend, D, state["params"], "live")
+        TR.check_intraday(trend, h1)
 
     # ---------------- 今日訊號 ----------------
     # 觸價機率曲線：每週日重算；lookback 參數變更（或表尚無標記）時立即重算，
@@ -289,6 +302,8 @@ def main() -> int:
                                "body": f"掛單 {lo2:,.0f}–{hi2:,.0f}｜停損 {p2['stop']:,.0f}｜TP1 "
                                        f"{p2['tps'][0]['price']:,.0f}｜信心 {sig['confidence']:.0f}。"
                                        f"開儀表板照「幣安版三步驟」掛單。"})
+            if trend is not None:
+                events += TR.notify_events(trend, state["params"], now_ms())
             reason_zh = {"tp1": "止盈1", "tp2": "止盈2", "stop": "停損", "be_stop": "保本出場",
                          "trail_stop": "移動停損", "time": "到期平倉", "reverse_signal": "反向訊號離場",
                          "stagnation": "停滯出場", "protect_stop": "鎖利停損"}
@@ -352,6 +367,7 @@ def main() -> int:
                        "n_closed": stats_all["n_closed"], "profit_factor": stats_all["profit_factor"],
                        "win_rate_ex_scratch": stats_all["win_rate_ex_scratch"],
                        "scratch_n": stats_all["scratch_n"]},
+        "trend": TR.view(trend, D, state["params"], float(h1["close"].iloc[-1])) if trend is not None else None,
         "meta": {"version": state["version"], "params": state["params"]},
     }
     jdump(latest, DATA / "latest.json")
@@ -384,6 +400,8 @@ def main() -> int:
     jdump(sorted(idx), DATA / "archive" / "index.json")
 
     jdump(state, STATE / "model_state.json")
+    if trend is not None:
+        jdump(trend, STATE / "trend_state.json")
     jdump(trades, STATE / "trades.json")
     jdump(factor_history, STATE / "factor_history.json")
     jdump(touch, STATE / "touch_probs.json")
